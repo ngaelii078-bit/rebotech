@@ -1,5 +1,4 @@
 (() => {
-  const root = document.documentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   window.__rvReady = true;
 
@@ -125,29 +124,4 @@
     }, { threshold: .15 }).observe(contact);
   }
 
-  /* Smooth wheel scrolling on desktop (Lenis). Touch stays native. */
-  if (!reduced && matchMedia('(pointer: fine)').matches) {
-    const script = document.createElement('script');
-    script.src = 'https://unpkg.com/lenis@1.1.13/dist/lenis.min.js';
-    script.async = true;
-    script.onload = () => {
-      if (typeof window.Lenis !== 'function') return;
-      const lenis = new window.Lenis({ lerp: .1 });
-      const raf = time => { lenis.raf(time); requestAnimationFrame(raf); };
-      requestAnimationFrame(raf);
-      const headerOffset = () => -(document.querySelector('.header').offsetHeight + 16);
-      document.addEventListener('click', event => {
-        const link = event.target.closest('a[href^="#"]');
-        if (!link || link.classList.contains('skip')) return;
-        const hash = link.getAttribute('href');
-        const target = hash === '#top' ? 0 : document.querySelector(hash);
-        if (target === null) return;
-        event.preventDefault();
-        lenis.scrollTo(target, { offset: target === 0 ? 0 : headerOffset() });
-        history.pushState(null, '', hash);
-      });
-      chat.addEventListener('wheel', event => event.stopPropagation(), { passive: true });
-    };
-    document.head.appendChild(script);
-  }
 })();
