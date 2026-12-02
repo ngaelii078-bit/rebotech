@@ -52,6 +52,82 @@
     });
   }
 
+  /* Demo assistant. It answers only from Rebotech's public information (see TASTE.md,
+     "Facts and sources"), so it can never make anything up about the business. */
+  const chat = document.querySelector('.chat');
+  const chatToggle = document.querySelector('.dock-ask');
+  if (chat && chatToggle) {
+    const chatBody = chat.querySelector('.chat-body');
+    const chatInput = document.getElementById('chat-input');
+    const email = '<a href="mailto:rebotech@rebotech.co.za">rebotech@rebotech.co.za</a>';
+    const setChat = open => {
+      chat.hidden = !open;
+      chatToggle.setAttribute('aria-expanded', String(open));
+      // On phones, don't throw the keyboard up over the panel the moment it opens
+      if (open) (matchMedia('(pointer: fine)').matches ? chatInput : chat.querySelector('.chat-close')).focus();
+    };
+    chatToggle.addEventListener('click', () => setChat(chat.hidden));
+    chat.querySelector('.chat-close').addEventListener('click', () => { setChat(false); chatToggle.focus(); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && !chat.hidden) { setChat(false); chatToggle.focus(); } });
+
+    // Most specific topics first. Every answer is a fact that is already on the page.
+    const answers = [
+      [/price|cost|quote|how much|rate|charge/, `Every job is different, so the best way to get a price is to email the job details, with drawings or photos if you have them, to ${email}.`],
+      [/final drive|dropbox|drop box|differential|diff\b|driveline|gearbox|rebuild/, `Yes. We are a complete rebuild centre for drivelines. Final drives, dropboxes and differentials come into the workshop to be repaired and rebuilt. Email the details of the unit to ${email}.`],
+      [/where|address|location|located|based|directions|map|kempton|spartan/, 'Our factory is at 16 Grader Road, Spartan Ext 3, Kempton Park, Gauteng, 1619. It is open Monday to Friday, 08:00 to 16:30.'],
+      [/hour|open|clos|time|weekend|saturday|sunday|when are you|public holiday/, 'The workshop is open Monday to Friday, 08:00 to 16:30. It is closed on Saturday and Sunday.'],
+      [/since|history|how long|how old|years|1979|establish|founded|been around|when did (you|rebotech) (start|begin|open)|start(ed)? (the |your )?(business|company)/, 'Rebotech has been in engineering since 1979. Today the business trades as Rebotech Engineering CC, from its own factory in Spartan, Kempton Park.'],
+      [/compressor|compressed air|energy|electricity|power tool|vsd/, 'The factory runs on a 22 kW Pinnacle VSD screw compressor. It replaced an older 55 kW fixed-speed unit and was installed and commissioned by Power Tool Traders. It matches motor speed to the air demand, so pressure stays steady while it uses less electricity.'],
+      [/small|little|one part|single|one-off|once off|quick|minor|short run/, `Yes. As well as the big builds, we take on one-off parts, repairs and short runs. Small jobs get the same workshop as the big ones. Email a description to ${email}.`],
+      [/pipe|fitting|bend|flang|thread|reducer|lobster|t-piece|y-piece/, 'We make pipework and fittings, including flanging, threading, reducers, T- and Y-pieces and lobster-back bends.'],
+      [/steel|plate|stainless|thick|mm\b|carbon/, 'We work in carbon and stainless steel, with platework from 3 to 40 mm.'],
+      [/metallurg|consult|troubleshoot|structural|assess|fail|crack/, 'Our engineering side offers metallurgical engineering consulting, mechanical engineering consulting, troubleshooting and structural engineering assessments. Send finished drawings, or bring us the problem first.'],
+      [/stair|ladder|chute|hopper|tank|kiln|conveyor|gantr|truss|frame/, 'Yes, that is the kind of work we build: machines and machine frames, chutes, hoppers and tanks, kilns and conveyor-belt modules, crane gantries and roof trusses, and staircases and cat ladders.'],
+      [/gold|mine|mining|plant equipment/, 'Machinery for gold mining is our speciality. We build machines, plant equipment and steel structures to order, and assemble them in our own factory.'],
+      [/who|client|customer|work for|contractor|engineering firm/, 'We build for mines and plants directly, and as the workshop behind engineering firms and contractors who need their designs built.'],
+      [/contact|email|phone|call|number|whatsapp|reach|talk/, `Email ${email}, or call 011 392 1011 or 011 392 6490. You can also use the green WhatsApp button.`],
+      [/build|make|fabricat|can you|machine|custom|design|drawing|what do you do|services|offer/, `We build machinery and plant equipment for gold mining, rebuild drivelines, fabricate steel and pipework, and consult on metallurgical and mechanical engineering. Everything is built to order, to your drawings and specifications. Email the job to ${email} and we'll let you know if it's one for us.`],
+      [/hello|^hi\b|^hey|good (morning|afternoon)|howzit/, `Hi there. Ask me what we build, about drivelines, our factory, or how to reach us.`],
+    ];
+    const answer = question => {
+      const q = question.toLowerCase();
+      const hit = answers.find(([pattern]) => pattern.test(q));
+      return hit ? hit[1] : `I can only answer from Rebotech's public information, and I don't have that one. Email ${email} or call 011 392 1011 and the workshop will help.`;
+    };
+    const bubble = (cls, html) => {
+      const el = document.createElement('div');
+      el.className = cls;
+      if (html === null) el.innerHTML = '<span class="typing" aria-label="Typing"><i></i><i></i><i></i></span>';
+      else el.innerHTML = html;
+      chatBody.append(el);
+      chatBody.scrollTop = chatBody.scrollHeight;
+      return el;
+    };
+    const sendQuestion = value => {
+      const question = value.trim();
+      if (!question) return;
+      const quick = chatBody.querySelector('.quick-questions');
+      if (quick) quick.remove();
+      bubble('user-message', '').textContent = question;
+      chatInput.value = '';
+      const reply = bubble('bot-message', null);
+      setTimeout(() => { reply.innerHTML = answer(question); chatBody.scrollTop = chatBody.scrollHeight; }, reduced ? 0 : 650);
+    };
+    chat.querySelector('.chat-form').addEventListener('submit', event => { event.preventDefault(); sendQuestion(chatInput.value); });
+    chat.querySelectorAll('.quick-questions button').forEach(button => button.addEventListener('click', () => sendQuestion(button.textContent)));
+
+    /* Tuck the floating buttons away while the contact form is on screen, so they never cover a field */
+    const dock = document.querySelector('.dock');
+    const contact = document.getElementById('contact');
+    if (dock && contact && 'IntersectionObserver' in window) {
+      new IntersectionObserver(([entry]) => {
+        const hide = entry.isIntersecting && chat.hidden;
+        dock.classList.toggle('is-away', hide);
+        dock.toggleAttribute('inert', hide);
+      }, { threshold: .15 }).observe(contact);
+    }
+  }
+
   /* Scroll motion (GSAP). Text is fully readable without it: the page only hides
      text while this script is running, and shows everything if motion is off. */
   const root = document.documentElement;

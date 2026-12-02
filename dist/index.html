@@ -209,6 +209,32 @@
     <a href="#top">Back to top</a>
   </footer>
 
+  <div class="dock">
+    <a class="dock-wa" href="https://wa.me/27113921011?text=Hi%20Rebotech%2C%20I%27d%20like%20to%20ask%20about%20a%20job." target="_blank" rel="noopener" aria-label="WhatsApp Rebotech"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.04 2a9.9 9.9 0 0 0-8.5 14.98L2.1 22l5.17-1.36A9.96 9.96 0 1 0 12.04 2Zm0 18.1a8.1 8.1 0 0 1-4.13-1.13l-.3-.18-3.07.8.82-2.98-.2-.31a8.13 8.13 0 1 1 6.88 3.8Zm4.46-6.08c-.24-.12-1.44-.71-1.66-.79-.23-.08-.4-.12-.56.12-.16.25-.63.79-.77.95-.14.16-.28.18-.52.06-.25-.12-1.03-.38-1.96-1.21-.72-.64-1.2-1.43-1.34-1.67-.14-.25-.02-.38.1-.5.11-.11.25-.29.37-.43.12-.14.16-.24.24-.4.08-.17.04-.31-.02-.43-.06-.12-.56-1.35-.77-1.85-.2-.49-.4-.42-.56-.43h-.47c-.16 0-.42.06-.64.3-.22.25-.85.83-.85 2.02s.87 2.35.99 2.51c.12.17 1.7 2.59 4.1 3.63.57.25 1.02.4 1.37.51.58.18 1.1.16 1.5.1.46-.06 1.43-.58 1.63-1.15.2-.56.2-1.04.14-1.14-.06-.1-.22-.16-.46-.28Z"/></svg></a>
+    <button class="dock-ask" type="button" aria-expanded="false" aria-controls="chat"><span class="dock-dot" aria-hidden="true"></span>Ask Rebotech</button>
+  </div>
+
+  <section class="chat" id="chat" aria-label="Rebotech assistant" hidden>
+    <div class="chat-head">
+      <div><b>Rebotech assistant</b><small>Demo &middot; answers from Rebotech&rsquo;s public information</small></div>
+      <button class="chat-close" type="button" aria-label="Close assistant">&times;</button>
+    </div>
+    <div class="chat-body" aria-live="polite">
+      <div class="bot-message">Hi, I&rsquo;m Rebotech&rsquo;s assistant. Ask me what we build, about our factory, or how to reach us.</div>
+      <div class="quick-questions">
+        <button type="button">What do you build?</button>
+        <button type="button">Do you rebuild final drives?</button>
+        <button type="button">Do you take on small jobs?</button>
+        <button type="button">Where are you and when are you open?</button>
+      </div>
+    </div>
+    <form class="chat-form">
+      <label class="sr-only" for="chat-input">Your question</label>
+      <input id="chat-input" placeholder="Type a question" autocomplete="off">
+      <button type="submit">Send</button>
+    </form>
+  </section>
+
   <script src="vendor/gsap.min.js" defer></script>
   <script src="vendor/ScrollTrigger.min.js" defer></script>
   <script src="vendor/SplitText.min.js" defer></script>
