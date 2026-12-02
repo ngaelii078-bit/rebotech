@@ -52,21 +52,65 @@
     });
   }
 
-  /* Reveals: content travels in a short way and stops dead. Caption plates slide out on the photos. */
-  const reveals = [...document.querySelectorAll('.rv, .captioned')];
-  if (reduced || !('IntersectionObserver' in window)) {
-    reveals.forEach(el => el.classList.add('in'));
-  } else {
-    const io = new IntersectionObserver(entries => {
-      let batch = 0;
-      entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        const el = entry.target;
-        if (el.classList.contains('rv')) el.style.setProperty('--d', `${Math.min(batch++, 6) * 90}ms`);
-        el.classList.add('in');
-        io.unobserve(el);
-      });
-    }, { threshold: .18, rootMargin: '0px 0px -6% 0px' });
-    reveals.forEach(el => io.observe(el));
+  /* Scroll motion (GSAP). Text is fully readable without it: the page only hides
+     text while this script is running, and shows everything if motion is off. */
+  const root = document.documentElement;
+  if (reduced || !window.gsap || !window.ScrollTrigger || !window.SplitText) {
+    root.classList.remove('js');
+    return;
   }
+  gsap.registerPlugin(ScrollTrigger, SplitText);
+  const ease = 'power3.out';
+  const hero = document.querySelector('.hero');
+  const outsideHero = el => !hero.contains(el);
+  // Plays when the text enters, and also if a jump link skips past it, so nothing stays hidden.
+  const playOnce = trigger => ({ trigger, start: 'top 88%', toggleActions: 'play play play none' });
+  const splitLines = (el, animate) => SplitText.create(el, {
+    type: 'lines', linesClass: 'ln', mask: 'lines', autoSplit: true,
+    onSplit(self) { gsap.set(el, { opacity: 1 }); return animate(self.lines); }
+  });
+
+  /* Hero, on load: the photo settles, the headline rises line by line, then the copy and the facts */
+  gsap.from('.hero-figure img', { scale: 1.08, duration: 1.8, ease });
+  hero.querySelectorAll('h1 > span').forEach((span, i) => {
+    gsap.set(span.parentElement, { opacity: 1 });
+    splitLines(span, lines => gsap.from(lines, { yPercent: 105, duration: 1.1, ease, stagger: .08, delay: .15 + i * .18 }));
+  });
+  gsap.fromTo('.hero .kicker', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: .9, ease, delay: .05 });
+  gsap.fromTo(['.hero .lede', '.hero .actions'], { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: .9, ease, stagger: .1, delay: .55 });
+  gsap.set('.hero .plate', { opacity: 1 });
+  gsap.from('.hero .plate > div', { opacity: 0, y: 16, duration: .9, ease, stagger: .08, delay: .8 });
+
+  /* Headings: each line rises out of its own mask as it scrolls into view */
+  gsap.utils.toArray('.rv-lines').filter(outsideHero).forEach(el => {
+    splitLines(el, lines => gsap.from(lines, { yPercent: 105, duration: 1.1, ease, stagger: .08, scrollTrigger: playOnce(el) }));
+  });
+
+  /* Paragraphs, tags and fact blocks: fade up together, a beat apart */
+  const blocks = gsap.utils.toArray('.rv').filter(outsideHero);
+  gsap.set(blocks, { opacity: 0, y: 24 });
+  const show = els => gsap.to(els, { opacity: 1, y: 0, duration: .9, ease, stagger: .1, overwrite: 'auto' });
+  ScrollTrigger.batch(blocks, { start: 'top 90%', onEnter: show, onLeave: show, onEnterBack: show });
+
+  /* Service lists: items step in one after another */
+  gsap.utils.toArray('.rv-list').forEach(list => {
+    gsap.fromTo(list.children, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: .8, ease, stagger: .07, scrollTrigger: playOnce(list) });
+  });
+
+  /* The 1979 story: words fill in from faint to full as you scroll past */
+  gsap.utils.toArray('.rv-words').forEach(el => {
+    SplitText.create(el, {
+      type: 'words', autoSplit: true,
+      onSplit(self) {
+        return gsap.fromTo(self.words, { opacity: .16 }, {
+          opacity: 1, ease: 'none', stagger: .1,
+          scrollTrigger: { trigger: el, start: 'top 82%', end: 'bottom 55%', scrub: .4 }
+        });
+      }
+    });
+  });
+
+  /* Trigger positions are only right once fonts and photos have loaded */
+  document.fonts.ready.then(() => ScrollTrigger.refresh());
+  window.addEventListener('load', () => ScrollTrigger.refresh());
 })();
